@@ -20,4 +20,13 @@ async function listar() {
   return out.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
 }
 async function borrar(ids) { if (!configurado() || !ids.length) return 0; return cmd(['HDEL', CLAVE, ...ids]); }
-module.exports = { configurado, guardar, listar, borrar };
+
+/* Límites anti-abuso. Si Upstash no está configurado o falla, NO se limita (se deja pasar). */
+async function contarIntento(clave, segundos) {   // devuelve cuántos intentos van en la ventana, o 0 si no se puede medir
+  try { if (!configurado()) return 0; const n = await cmd(['INCR', clave]); if (n === 1) await cmd(['EXPIRE', clave, String(segundos)]); return Number(n) || 0; } catch (e) { console.error('Límite', e.message); return 0; }
+}
+async function reservar(clave, segundos) {        // true si es la primera vez en la ventana (o si no se puede medir)
+  try { if (!configurado()) return true; return (await cmd(['SET', clave, '1', 'NX', 'EX', String(segundos)])) === 'OK'; } catch (e) { console.error('Límite', e.message); return true; }
+}
+async function liberar(clave) { try { if (configurado()) await cmd(['DEL', clave]); } catch (e) { /* sin efecto */ } }
+module.exports = { configurado, guardar, listar, borrar, contarIntento, reservar, liberar };
