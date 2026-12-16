@@ -20,6 +20,23 @@
 - **Bandeja para el CRM:** cada solicitud se guarda en Upstash Redis (integración de Vercel → Storage; variables `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` o `KV_REST_API_URL`/`KV_REST_API_TOKEN`). `api/leads.js` (solo con sesión) las entrega a la app, que las convierte en contacto, oportunidad e interacción al abrirse o con el botón *Traer solicitudes del formulario*, y luego las borra de la bandeja.
 - Imágenes del sitio en `img/` (`hero.jpg`, `carlos.jpg`, `og.jpg`).
 
+## Importar lista de contactos (CSV)
+
+En la app: **Oportunidades → ⇡ Importar lista de contactos (CSV)**. Sirve para registrar en el CRM los portafolios que se envían desde el correo. Solo **agrega** registros (no reemplaza nada, a diferencia de *Importar JSON*) y muestra una vista previa antes de confirmar.
+
+- **Archivo:** UTF-8, separador coma o punto y coma, la primera fila con los títulos (hasta 2.000 filas, máximo 2 MB).
+- **Columnas exactas:** `empresa`, `nit`, `contacto`, `cargo`, `correo`, `telefono`, `ciudad`, `servicio`, `fecha_envio`, `asunto`, `nota`. Son obligatorias solo `empresa` y `correo`; las demás pueden ir vacías.
+- **`fecha_envio`:** `AAAA-MM-DD` (también se acepta `DD/MM/AAAA`); si va vacía se usa la fecha de hoy.
+- **`nit`:** con o sin puntos y guion; se guarda sin el dígito de verificación y la app lo calcula.
+
+Por cada fila:
+1. Busca la empresa (por NIT o por nombre normalizado) o la crea.
+2. Busca el contacto por correo o lo crea, ligado a la empresa.
+3. Usa la oportunidad abierta de la empresa o crea una con el `servicio` de la fila, en etapa *Propuesta enviada*, titulada "Portafolio enviado — {empresa}" (si la oportunidad abierta estaba en *Prospecto*, pasa a *Propuesta enviada*).
+4. Agrega una interacción de correo con la fecha y la nota "Portafolio para empresas enviado desde comercial@cgfinance.co. Asunto: {asunto}. {nota}".
+
+No se duplica nada si se importa dos veces la misma fila (misma empresa, correo, fecha de envío y asunto). Las filas con error (sin empresa, correo no válido o fecha no válida) se indican en la vista previa y no se importan.
+
 ## Uso de la app
 
 - **Respaldo automático en OneDrive:** *Respaldo y configuración → Conectar carpeta de respaldo* (Edge o Chrome). Guarda `cgfinance-actual.json` en cada cambio y `cgfinance-respaldo-AAAA-MM-DD.json` en el primer guardado de cada día (se conservan 30).
