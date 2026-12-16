@@ -8,7 +8,9 @@
    - CONTACTO_REMITENTE      remitente verificado en Resend, p. ej. "CG Finance <contacto@cgfinance.co>"
    - PROPUESTA_AUTOMATICA    "prueba" (por defecto: solo a PROPUESTA_PRUEBA), "si" (a todos) o "no"
    - PROPUESTA_PRUEBA        correos de prueba separados por coma (solo para el modo "prueba")
-   - Bandeja del CRM: ver _leads.js */
+   - Bandeja del CRM: ver _leads.js
+   Límites (usan la misma base Upstash; si falla, no limitan): 5 envíos por hora por conexión y una propuesta por correo cada 24 h. */
+const MAX_POR_HORA = 5, VENTANA_IP = 3600, VENTANA_CORREO = 86400;
 const A = require('./_auth');
 const L = require('./_leads');
 const P = require('./_propuesta');
@@ -43,6 +45,8 @@ async function enviarPropuesta(clave, d) {
   if (modo === 'prueba' && !PRUEBA().includes(d.correo.toLowerCase())) return Object.assign(base, { estado: 'omitida', detalle: 'Modo prueba: este correo no está en la lista de prueba.' });
   const def = P.PORTAFOLIOS[portafolio];
   if (!def.texto) return Object.assign(base, { estado: 'sin_texto', detalle: 'Falta el texto del correo para ' + portafolio + '.' });
+  const llaveCorreo = 'propuesta:' + d.correo.toLowerCase();
+  if (!(await L.reservar(llaveCorreo, VENTANA_CORREO))) return Object.assign(base, { estado: 'repetida', detalle: 'Ya se le envió una propuesta a este correo en las últimas 24 horas; no se reenvió.' });
   try {
     await resend(clave, {
       from: REMITENTE(), to: [d.correo], bcc: [DESTINO()], reply_to: DESTINO(), subject: P.ASUNTO,
@@ -50,7 +54,7 @@ async function enviarPropuesta(clave, d) {
       attachments: [{ filename: def.archivo, content: def.pdf() }]
     });
     return Object.assign(base, { estado: 'enviada', detalle: 'Propuesta enviada con el portafolio de ' + portafolio + '.' });
-  } catch (e) { return Object.assign(base, { estado: 'error', detalle: 'No se pudo enviar la propuesta: ' + e.message }); }
+  } catch (e) { await L.liberar(llaveCorreo); return Object.assign(base, { estado: 'error', detalle: 'No se pudo enviar la propuesta: ' + e.message }); }
 }
 
 module.exports = async (req, res) => {
@@ -69,6 +73,9 @@ module.exports = async (req, res) => {
   if (telefono.replace(/\D/g, '').length < 7) return responder(res, 400, { ok: false, error: 'Escriba un teléfono de contacto válido.' });
   if (d.autoriza !== true) return responder(res, 400, { ok: false, error: 'Debe autorizar el tratamiento de sus datos.' });
 
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().slice(0, 64);
+  if (ip && (await L.contarIntento('ip:' + ip, VENTANA_IP)) > MAX_POR_HORA) return responder(res, 429, { ok: false, error: 'Recibimos demasiados envíos desde su conexión. Intente de nuevo en una hora o escríbanos por WhatsApp.' });
+
   const clave = process.env.RESEND_API_KEY;
   if (!clave) return responder(res, 503, { ok: false, error: 'El formulario aún no está disponible. Escríbanos por WhatsApp o correo.' });
 
@@ -79,7 +86,7 @@ module.exports = async (req, res) => {
   try { guardada = await L.guardar(lead); if (!guardada) nota = 'CRM: la bandeja de solicitudes aún no está configurada (la solicitud solo consta en este correo).'; }
   catch (e) { console.error('Bandeja', e.message); nota = 'CRM: no se pudo guardar la solicitud en la bandeja (' + e.message + ').'; }
 
-  const p = lead.propuesta, etiqueta = { enviada: '✔ Propuesta enviada automáticamente', omitida: 'Propuesta no enviada', sin_texto: 'Propuesta no enviada (falta el texto)', error: '✖ Falló el envío de la propuesta' }[p.estado];
+  const p = lead.propuesta, etiqueta = { enviada: '✔ Propuesta enviada automáticamente', omitida: 'Propuesta no enviada', sin_texto: 'Propuesta no enviada (falta el texto)', error: '✖ Falló el envío de la propuesta', repetida: 'Propuesta no reenviada (ya se envió hoy)' }[p.estado];
   const html = `<h2>Nueva solicitud de consulta</h2>
 <p><b>Tipo:</b> ${tipo === 'persona' ? 'Persona natural' : 'Empresa'}<br><b>Nombre:</b> ${A.esc(nombre)}<br>${empresa ? `<b>Empresa:</b> ${A.esc(empresa)}<br>` : ''}<b>Correo:</b> ${A.esc(correo)}<br><b>Teléfono:</b> ${A.esc(telefono)}</p>
 <p><b>Mensaje:</b><br>${A.esc(mensaje).replace(/\n/g, '<br>') || '(sin mensaje)'}</p>
