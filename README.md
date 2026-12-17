@@ -50,3 +50,5 @@ Por cada contacto nuevo se crea además una tarea "Seguimiento: {empresa} — po
 ## Pronóstico por escenarios
 
 Reportes → "Pronóstico por escenarios": estado de resultados y flujo de caja proyectados en tres escenarios (pesimista, base, optimista), a 12 meses (detalle mensual) o a 3, 5 y 10 años (12 meses detallados y luego un total por año). La base sale del promedio mensual de los últimos meses completos del historial. Cada escenario tiene su crecimiento de ingresos y de costos y gastos, días de cobro y de pago, e ingresos o gastos puntuales; la tarifa de renta es común. "Exportar a Excel" genera un .xlsx con una hoja de resumen y una por escenario.
+
+En Tareas, el botón "Crear seguimientos pendientes" crea la misma tarea para las oportunidades que están en Propuesta enviada y no tienen una tarea pendiente (por ejemplo, las importadas antes de que existieran los seguimientos). Muestra primero la lista y solo crea al confirmar.
