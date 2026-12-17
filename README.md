@@ -37,6 +37,8 @@ Por cada fila:
 
 No se duplica nada si se importa dos veces la misma fila (misma empresa, correo, fecha de envío y asunto). Las filas con error (sin empresa, correo no válido o fecha no válida) se indican en la vista previa y no se importan.
 
+Por cada contacto nuevo se crea además una tarea "Seguimiento: {empresa} — portafolio enviado" con vencimiento 7 días después de `fecha_envio`, ligada al contacto y a la oportunidad. Si la oportunidad ya tiene una tarea pendiente no se crea otra, y volver a importar el mismo archivo no duplica nada.
+
 ## Uso de la app
 
 - **Respaldo automático en OneDrive:** *Respaldo y configuración → Conectar carpeta de respaldo* (Edge o Chrome). Guarda `cgfinance-actual.json` en cada cambio y `cgfinance-respaldo-AAAA-MM-DD.json` en el primer guardado de cada día (se conservan 30).
