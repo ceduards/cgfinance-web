@@ -44,3 +44,7 @@ No se duplica nada si se importa dos veces la misma fila (misma empresa, correo,
 - **OneDrive directo (Microsoft Graph, PKCE):** desactivado; se activa al pegar el identificador de cliente de Azure en `ONEDRIVE_CLIENT_ID`.
 - **Catálogo:** plan de cuentas de Xubio (446 cuentas). **Exportaciones:** CSV UTF-8 con BOM y JSON completo.
 - La aplicación **no emite facturas electrónicas**: se emiten en el portal gratuito de la DIAN.
+
+## Pronóstico por escenarios
+
+Reportes → "Pronóstico por escenarios": estado de resultados y flujo de caja proyectados en tres escenarios (pesimista, base, optimista), a 12 meses (detalle mensual) o a 3, 5 y 10 años (12 meses detallados y luego un total por año). La base sale del promedio mensual de los últimos meses completos del historial. Cada escenario tiene su crecimiento de ingresos y de costos y gastos, días de cobro y de pago, e ingresos o gastos puntuales; la tarifa de renta es común. "Exportar a Excel" genera un .xlsx con una hoja de resumen y una por escenario.
