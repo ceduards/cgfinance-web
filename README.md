@@ -41,8 +41,11 @@ Por cada contacto nuevo se crea además una tarea "Seguimiento: {empresa} — po
 
 ## Uso de la app
 
-- **Respaldo automático en OneDrive:** *Respaldo y configuración → Conectar carpeta de respaldo* (Edge o Chrome). Guarda `cgfinance-actual.json` en cada cambio y `cgfinance-respaldo-AAAA-MM-DD.json` en el primer guardado de cada día (se conservan 30).
-- **Equipo nuevo:** conectar la misma carpeta y restaurar `cgfinance-actual.json`.
+- **Datos en la nube (todos los equipos):** la contabilidad y el CRM se guardan en Upstash Redis (la misma integración de la bandeja) a través de `api/datos.js`, que exige sesión. Al entrar a `/app` desde el PC, la tableta o el celular se ven los mismos datos. Cada equipo guarda además una copia en su navegador para abrir rápido y trabajar sin conexión; los cambios suben solos un segundo después (comprimidos con gzip) y al volver a la app, o cada minuto, se traen los de otros equipos.
+  - **Claves:** `cg:datos` (versión actual), `cg:datos:anterior` (la versión previa a cada cambio, 30 días), `cg:respaldo:AAAA-MM-DD` (la última versión de cada día en hora de Bogotá, 35 días) y `cg:copia:<id>` (copias de seguridad de un equipo, 120 días).
+  - **Sin pérdidas:** cada guardado lleva la versión de la que partió (`X-Cg-Base-Ver`) y un script Lua lo aplica solo si nadie guardó entre tanto. Si dos equipos guardan a la vez, gana la nube y el cambio del otro equipo queda en una copia. La primera vez que un equipo con datos propios se conecta, sus datos quedan en una copia y la app pregunta si usarlos en lugar de los de la nube; si la nube está vacía, el primer equipo sube los suyos.
+  - **Respaldo y configuración → Datos en la nube:** estado, *Sincronizar ahora* y *Respaldos en la nube…* para descargar o restaurar cualquier versión guardada.
+- **Respaldo adicional en OneDrive (opcional, en el PC):** *Respaldo y configuración → Conectar carpeta de respaldo* (Edge o Chrome de escritorio). Guarda `cgfinance-actual.json` en cada cambio y `cgfinance-respaldo-AAAA-MM-DD.json` en el primer guardado de cada día (se conservan 30). Tabletas y celulares no permiten elegir carpetas; allí basta la nube.
 - **OneDrive directo (Microsoft Graph, PKCE):** desactivado; se activa al pegar el identificador de cliente de Azure en `ONEDRIVE_CLIENT_ID`.
 - **Catálogo:** plan de cuentas de Xubio (446 cuentas). **Exportaciones:** CSV UTF-8 con BOM y JSON completo.
 - La aplicación **no emite facturas electrónicas**: se emiten en el portal gratuito de la DIAN.
